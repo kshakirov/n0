@@ -7,9 +7,11 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
         //let suffix: Vec<u8> = vec![0u8; 1024];
         let mut params: Vec<Vec<u8>> = vec![];
         //let buffer_size = 128;
-        let mut new_url = vec![0u8];
+        let mut new_url = vec![];
         new_url.push(0);
         new_url.push(0); //this will index of params bytes
+        new_url.push(0); //number of parameters
+
         for (i, s) in r.iter().enumerate() {
             match *s {
                 123 => {
@@ -43,8 +45,9 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
             }
         }
         let l_n = new_url.len();
-        new_url[0] = (l_n << 8) as u8;
+        new_url[0] = (l_n >> 8) as u8;
         new_url[1] = l_n as u8;
+        new_url[2] = params.len() as u8;
 
         new_urls.push(new_url);
     }

@@ -179,4 +179,5 @@ fn main() {
     assert!(compiled_routes.get(1).unwrap().len() == p_len_1 + 128 - 2);
     assert!(compiled_routes.get(2).unwrap().len() == p_len_2 + 128 - 3);
     assert!(*compiled_routes.get(2).unwrap().get(1).unwrap() == (p_len_2 + 128 - 3) as u8);
+    assert!(*compiled_routes.get(2).unwrap().get(2).unwrap() == (1) as u8);
 }
