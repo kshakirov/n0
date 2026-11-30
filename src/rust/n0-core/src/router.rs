@@ -24,9 +24,9 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
                     print!("{}", *s as char);
                     if param_end > 0 && param_begin > 0 {
                         //computing how many 128 bytes of { must be inserted
-                        params.push(r[param_begin..param_end].to_vec());
+                        params.push(r[param_begin + 1..param_end].to_vec());
                     }
-                    for _i in 1..128 {
+                    for _i in 0..128 {
                         new_url.push(123);
                     }
                     if param_begin > 0 {
@@ -48,6 +48,16 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
         new_url[0] = (l_n >> 8) as u8;
         new_url[1] = l_n as u8;
         new_url[2] = params.len() as u8;
+        if params.len() > 0 {
+            for p in params {
+                if p.len() > 0 {
+                    new_url.push(p.len() as u8);
+                    for p_elem in p {
+                        new_url.push(p_elem);
+                    }
+                }
+            }
+        }
 
         new_urls.push(new_url);
     }
