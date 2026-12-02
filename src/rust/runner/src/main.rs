@@ -1,6 +1,7 @@
 use n0_core::{
-    brzozowski_router, parse_http_body, parse_http_header, parse_http_req, BodyParserState,
-    BodyParserStatus, ContentType, DelimiterContext, HeaderParserState, Method, NetworkInput,
+    brzozowski_decoder, brzozowski_router, parse_http_body, parse_http_header, parse_http_req,
+    BodyParserState, BodyParserStatus, ContentType, DelimiterContext, HeaderParserState, Method,
+    NetworkInput,
 };
 
 fn main() {
@@ -164,11 +165,12 @@ fn main() {
         b"/users/home/delete".to_vec(),
         b"/mail/user/{id}".to_vec(),
         b"/book/author/{ids}".to_vec(),
+        b"/home/box/{id}/sent".to_vec(),
     ];
     let p_len_1 = routes.get(1).unwrap().len();
     let p_len_2 = routes.get(2).unwrap().len();
     let compiled_routes = brzozowski_router(routes);
-    assert!(compiled_routes.len() == 3);
+    assert!(compiled_routes.len() == 4);
     println!(
         "{} - {}, {} - {}\n",
         compiled_routes.get(1).unwrap().len(),
@@ -197,4 +199,14 @@ fn main() {
             .unwrap()
             == (3) as u8
     );
+    let copy = compiled_routes.clone();
+    //    let result = brzozowski_decoder(copy, b"/mail/user/123".to_vec());
+    let result = brzozowski_decoder(copy, b"/home/box/123/sent".to_vec());
+    println!("{}\n", result.len());
+    assert!(result.len() == 1);
+    println!("parameter offset {}", result[0][1]);
+    assert!(result[0][1] == 21);
+    for i in 0..result[0].len() {
+        print!("{}", result[0][i] as char);
+    }
 }
