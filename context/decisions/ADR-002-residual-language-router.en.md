@@ -119,3 +119,17 @@ Functional tests check data and states; measurements do not prove correctness. R
 ## Consequences and implementation clarification
 
 Status remains Proposed. The compiler currently uses a three-byte header and parameter-name suffix. The decoder rewrites copies and drains reservations; retain_mut and base/offset above are experimental options, not descriptions of completed code. Returning alternatives and full acceptance remain unfinished.
+
+## Planned conflict resolution — 2026-12-02
+
+The decoder now returns surviving vectors. Runner checks a middle parameter, trimming spare markers and updating the suffix offset, and retaining both a literal and a parameterized alternative. These are partial checks, not complete acceptance validation.
+
+I plan to store the original RouteID in compiled/working metadata: vector positions change when candidates are removed. The current three-byte header does not preserve RouteID yet.
+
+Encode full-match hits in u128: low 64 bits for routes without parameters, high 64 for parameterized routes. Set bit RouteID or 64 + RouteID respectively. This supports at most 64 original route IDs (0..63), not 128 routes. Set bits only after full-match validation, which still needs implementation.
+
+If the low half is nonzero, discard parameterized hits. Exactly one static bit selects the route; multiple static bits signal an unresolved duplicate/identity conflict, not an arbitrary winner. Method matching remains a separate design question.
+
+Otherwise intersect parameterized hits with precompiled u64 masks grouped by parameter count, testing counts in ascending order. The first nonempty group prefers fewer parameters. Multiple bits within it remain an explicit conflict; tie-breaking is not decided.
+
+All of this is planned, not implemented or benchmarked. A Post tag system was discussed as a research direction; masks and their intersections alone are not a Post tag-system implementation. No tag alphabet, deletion number or production rules have been selected.

@@ -166,11 +166,12 @@ fn main() {
         b"/mail/user/{id}".to_vec(),
         b"/book/author/{ids}".to_vec(),
         b"/home/box/{id}/sent".to_vec(),
+        b"/home/box/uknown/sent".to_vec(),
     ];
     let p_len_1 = routes.get(1).unwrap().len();
     let p_len_2 = routes.get(2).unwrap().len();
     let compiled_routes = brzozowski_router(routes);
-    assert!(compiled_routes.len() == 4);
+    assert!(compiled_routes.len() == 5);
     println!(
         "{} - {}, {} - {}\n",
         compiled_routes.get(1).unwrap().len(),
@@ -199,6 +200,7 @@ fn main() {
             .unwrap()
             == (3) as u8
     );
+
     let copy = compiled_routes.clone();
     //    let result = brzozowski_decoder(copy, b"/mail/user/123".to_vec());
     let result = brzozowski_decoder(copy, b"/home/box/123/sent".to_vec());
@@ -208,5 +210,19 @@ fn main() {
     assert!(result[0][1] == 21);
     for i in 0..result[0].len() {
         print!("{}", result[0][i] as char);
+    }
+
+    let copy2 = compiled_routes.clone();
+    //    let result = brzozowski_decoder(copy, b"/mail/user/123".to_vec());
+    let result2 = brzozowski_decoder(copy2, b"/home/box/uknown/sent".to_vec());
+    println!("\n result2 length {}\n", result2.len());
+    assert!(result2.len() == 2);
+    println!("parameter offset {}", result2[0][1]);
+    assert!(result2[0][1] == 24);
+    for y in 0..result2.len() {
+        for i in 0..result2[y].len() {
+            print!("{}", result2[y][i] as char);
+        }
+        println!("\n");
     }
 }
