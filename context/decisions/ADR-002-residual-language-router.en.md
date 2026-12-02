@@ -5,6 +5,10 @@
 Project: N0. Status: **Proposed — selected for experimental implementation**.
 Date: 2026-11-23. Component: Rust URI Router. Branch: `dev-optimized`.
 
+## Status
+
+Proposed
+
 ## Context
 
 I want to select routes while reading the URI sequentially, starting with a single byte. I retain all compatible alternatives, eliminate incompatible routes, support variable-length parameters, and avoid rescanning the URI. I aim to minimize temporary structures and allocations, but their cost still needs measurement.
@@ -21,7 +25,7 @@ D_p(L) = { w | pw ∈ L }
 
 This is the set of valid continuations. I represent it through active routes and their working states, without directly computing classical regular-expression derivatives.
 
-## Experimental decision
+## Decision
 
 ### Compilation and identity
 
@@ -61,6 +65,10 @@ The proposed access is `route[base + offset]`: offset tracks input progress, and
 
 Prefix compatibility does not establish a full match. At the end of the URI I check whole-path acceptance, then resolve surviving alternatives. Results contain original RouteIDs, working state, and captured parameters. Static-versus-parameter route priorities will be defined separately.
 
+## Rationale
+
+Retain prefix-compatible alternatives without rescanning the URI. Working-copy costs and implementation correctness remain to be verified.
+
 ## Invariant
 
 After n bytes, the working set contains all and only routes compatible with the consumed prefix:
@@ -99,3 +107,15 @@ Radix/Trie is not selected for the first experiment. Hashing alone does not defi
 ## Principle
 
 Routing progressively reduces the set of valid URI continuations. The program implements the transformation and checks its invariants. Selecting this experiment does not establish correctness or a performance advantage.
+
+## Verification
+
+Functional tests check data and states; measurements do not prove correctness. Results and methodology live in the [benchmark record](../../bench/post-chunked/README.md). This decision retains its status and number.
+
+## References
+
+[Components](../wiki/Components.md) · [Research](../wiki/Research.md)
+
+## Consequences and implementation clarification
+
+Status remains Proposed. The compiler currently uses a three-byte header and parameter-name suffix. The decoder rewrites copies and drains reservations; retain_mut and base/offset above are experimental options, not descriptions of completed code. Returning alternatives and full acceptance remain unfinished.

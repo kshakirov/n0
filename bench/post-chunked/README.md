@@ -1,27 +1,36 @@
-# POST chunked: подготовленный стенд
+# POST benchmark methodology and results
 
-Одна команда для сборки и последовательного сравнения обоих серверов:
+[Русский](README-RU.md) · [Wiki](../../context/wiki/Performance.md)
+
+## Reproduce
+
+Requirements: Linux, Node.js, Rust/Cargo, wrk and ss; nm and pidstat for profiling. Use the isolated test checkout, never a production listener. Scripts bind localhost:18083 and refuse an occupied port.
 
 ```sh
-cd /home/kshakirov/repos/n0-post-chunked
 bash bench/post-chunked/run-all.sh
+# Fixed body, one N0 run after building:
+REQUEST_SCRIPT=bench/post-chunked/request-fixed.lua bash bench/post-chunked/run.sh n0
+# Profiling, separately:
+bash bench/post-chunked/profile.sh n0
 ```
 
-Скрипт собирает release-addon, запускает N0 на 10 секунд, останавливает его, ждёт 65 секунд и запускает node:http на 10 секунд. В конце выводит показатели обоих вариантов и путь к полным результатам. При прерывании текущий тестовый сервер останавливается. Занятый порт не освобождает принудительно. Это предварительное сравнение, не серия повторов с прогревом.
+run-all builds release, tests N0, waits 65 seconds, then tests node:http. run.sh alone requires cargo build --release -p addon followed by copying target/release/libn0.so to target/release/n0.node. Ctrl-C cleans up the test server.
 
-Тело 256 КиБ, 256 HTTP-чанков по 1024 байта; размер каждого в wire-формате — `400` hex. Один POST на соединение, `Connection: close`. Один и тот же сырой запрос wrk отправляет обоим серверам, без автоматического переформатирования чанков клиентской HTTP-библиотекой. TCP вправе объединять и дробить эти HTTP-чанки.
+Each run uses two wrk threads, 10 connections and 10 seconds, Connection: close. The raw chunked request uploads 256 KiB in 256 HTTP chunks of 1024 bytes. TCP portions can split or combine those chunks. Fixed uploads the same size with Content-Length. Both servers count useful bytes without accumulating the body, responding after completion. The check verifies length, not a checksum. N0 arena allocations and copies are included. No automatic warm-up/repeated series is implemented.
 
-Оба обработчика считают полезные байты без накопления тела, отвечают `OK` после завершения и проверяют размер 262144 байта. N0 получает свежую арену на каждую сетевую порцию. Результат — сравнение текущих реализаций, включая стоимость этих арен. Путь распознавания значения `chunked` пока не завершён; запрос содержит ровно поддерживаемый вариант заголовка.
+The simple chunked value is supported; complete Transfer-Encoding grammar is not.
 
-Сборка: `cargo build --release -p addon`, затем копирование `target/release/libn0.so` в `target/release/n0.node`.
+## Results / Результаты
 
-Запускать только после согласования, строго по одному:
+| Date | Source evidence | Workload | RPS | Mean / p99 ms |
+|---|---|---|---:|---|
+| 2026-11-10 | 69506bf + dirty request reorder | N0 chunked loop | 4211.62 | 2.35 / 3.35 |
+| 2026-11-10 | same setup | node:http chunked | 4162.01 | 2.38 / 3.28 |
+| 2026-11-12 | dirty body.rs later committed as 828b545 | N0 chunked bulk copy | 14377.20 | 0.670 / 1.64 |
+| 2026-11-17 | dirty fixed implementation present by 5a164b7 | N0 fixed bulk copy | 14592.81 | 0.655 / 1.67 |
 
-```sh
-bash bench/post-chunked/run.sh n0
-bash bench/post-chunked/run.sh node-http
-```
+All listed runs had zero unsuccessful HTTP status codes. Different-day single runs are not controlled A/B tests: the observed chunked ratio of 3.41 is not a guaranteed speedup. No older fixed baseline or allocation measurements exist for these runs.
 
-Начальный профиль: два потока wrk, 10 соединений, 10 секунд, localhost:18083. Это закрытая нагрузка с одинаковой конкуренцией, не заданный RPS. Скрипт сохраняет результат и сведения о версии в `bench/var/post-chunked/`. Для итогового сравнения нужны одинаковый прогрев, несколько чередующихся повторов и пауза на освобождение TCP-портов; одиночный запуск только предварительный. Профилирование аллокаций — отдельным проходом, не одновременно с измерением скорости.
+Environment: pmd, Linux x86-64, isolated ~/repos/n0-post-optimized worktree, release addon, originally Node v24.14.1. Exact CPU configuration, every tool version and dirty-source checksums are not fully captured in this repository. Sources were copied into an older checkout; its metadata commit alone cannot identify the tested sources. Raw reports remain on pmd under bench/var/post-chunked; the November 10 comparison is 20261110T122016Z-comparison. The all-400 run is excluded.
 
-Стенд подготовлен; нагрузка ещё не запускалась.
+For future runs retain commit, dirty diff/checksum, CPU/OS/affinity/background load, Node/Rust/wrk versions, workload/framing/sizes, concurrency, keep-alive, duration, warm-up, HTTP/socket errors, latency and raw files. Report CPU/allocations only when measured. Alternate baseline/candidate with equal warm-up and cooldown. wrk Transfer/sec describes response bytes, not uploaded body bandwidth. RSS is not allocation volume.
