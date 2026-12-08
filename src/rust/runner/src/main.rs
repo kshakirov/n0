@@ -1,7 +1,7 @@
 use n0_core::{
     brzozowski_decoder, brzozowski_router, parse_http_body, parse_http_header, parse_http_req,
-    BodyParserState, BodyParserStatus, ContentType, DelimiterContext, HeaderParserState, Method,
-    NetworkInput,
+    post_bitwise_machine, BodyParserState, BodyParserStatus, ContentType, DelimiterContext,
+    HeaderParserState, Method, NetworkInput,
 };
 
 fn main() {
@@ -225,4 +225,14 @@ fn main() {
         }
         println!("\n");
     }
+
+    let mut facts: [u8; 128] = [0u8; 128];
+    let active: u128 = 7 + 16;
+    facts[0] = 128 + 4;
+    facts[1] = 128 + 8;
+    facts[2] = 64;
+    facts[4] = 32;
+
+    let result = post_bitwise_machine(active, facts);
+    println!("{}\n", result);
 }

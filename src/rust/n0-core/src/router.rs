@@ -106,3 +106,32 @@ pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> 
     }
     return compiled_routes;
 }
+
+pub fn post_bitwise_machine(indices: u128, facts: [u8; 128]) -> u128 {
+    let mut a: u128 = 0;
+    let mut mask: u128 = 0;
+    for (i, fact) in facts.iter().enumerate() {
+        let valid = u128::from((facts[i] & 0x80) == 128);
+        mask |= u128::from(valid) << i;
+        //        println!("result {} mask = {} \n", a, mask);
+    }
+    a |= indices & mask;
+    print!("before weights a is {}\n", a);
+    let b_mask: u8 = 64;
+    for m in 0..6 {
+        let b_i_mask = b_mask >> m;
+        let mut b: u128 = 0;
+
+        for (i, fact) in facts.iter().enumerate() {
+            let b_i = u128::from(fact & b_i_mask == b_i_mask);
+            b |= u128::from(b_i << i);
+        }
+        b = b & a;
+        if a ^ b != 0 {
+            a = a ^ b;
+        }
+        println!("a is {} b is {}\n", a, b);
+    }
+
+    return a;
+}
