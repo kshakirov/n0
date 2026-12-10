@@ -240,6 +240,17 @@ fn main() {
         println!("\n");
     }
 
+    // Active bits use original RouteIDs, not positions after candidate deletion.
+    let mut route_hits = 0u128;
+    for candidate in &result2 {
+        route_hits |= 1u128 << candidate[3];
+    }
+    assert_eq!(route_hits, 24); // RouteIDs 3 and 4
+    let route_facts: [u8; 128] = tape.try_into().expect("PBM requires 128 facts");
+    let winners = post_bitwise_machine(route_hits, route_facts);
+    assert_eq!(winners, 16); // RouteID 4: static route, weight zero
+    println!("Router → PBM: hits={route_hits}, winners={winners}, RouteID=4");
+
     let mut facts: [u8; 128] = [0u8; 128];
     let active: u128 = 7 + 16;
     facts[0] = 128 + 4;
