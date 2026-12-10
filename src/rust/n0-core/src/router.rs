@@ -13,6 +13,7 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
         new_url.push(0);
         new_url.push(0); //this will index of params bytes
         new_url.push(0); //number of parameters
+        new_url.push(tape_cursor as u8); //original RouteID, also the fact tape index
         let mut reversed_weights_vector: Vec<u8> = vec![];
         let mut current_segment: usize = 0;
         for (i, s) in r.iter().enumerate() {
@@ -82,7 +83,7 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
 
 pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> Vec<Vec<u8>> {
     for (z, b) in route.iter().enumerate() {
-        let i = z + 3;
+        let i = z + 4;
         let mut to_delete: Vec<i8> = vec![];
         let mut end = compiled_routes.len();
         for y in 0..end {

@@ -179,6 +179,10 @@ fn main() {
     assert!(tape[3] == 132);
 
     assert!(compiled_routes.len() == 5);
+    for (route_id, compiled) in compiled_routes.iter().enumerate() {
+        assert_eq!(compiled[3] as usize, route_id);
+        assert_eq!(compiled[4], b'/');
+    }
     println!(
         "{} - {}, {} - {}\n",
         compiled_routes.get(1).unwrap().len(),
@@ -186,15 +190,15 @@ fn main() {
         compiled_routes.get(2).unwrap().len(),
         p_len_2
     );
-    assert!(compiled_routes.get(1).unwrap().len() == p_len_1 + 128 - 1 + 3);
-    assert!(compiled_routes.get(2).unwrap().len() == p_len_2 + 128 - 2 + 4);
-    assert!(*compiled_routes.get(2).unwrap().get(1).unwrap() == (p_len_2 + 128 - 2) as u8);
+    assert!(compiled_routes.get(1).unwrap().len() == p_len_1 + 128 + 3);
+    assert!(compiled_routes.get(2).unwrap().len() == p_len_2 + 128 - 1 + 4);
+    assert!(*compiled_routes.get(2).unwrap().get(1).unwrap() == (p_len_2 + 128 - 1) as u8);
     assert!(*compiled_routes.get(2).unwrap().get(2).unwrap() == (1) as u8);
     assert!(
         *compiled_routes
             .get(1)
             .unwrap()
-            .get(p_len_1 + 128 - 1)
+            .get(p_len_1 + 128)
             .unwrap()
             == (2) as u8
     );
@@ -203,7 +207,7 @@ fn main() {
         *compiled_routes
             .get(2)
             .unwrap()
-            .get(p_len_2 + 128 - 2)
+            .get(p_len_2 + 128 - 1)
             .unwrap()
             == (3) as u8
     );
@@ -214,7 +218,8 @@ fn main() {
     println!("{}\n", result.len());
     assert!(result.len() == 1);
     println!("parameter offset {}", result[0][1]);
-    assert!(result[0][1] == 21);
+    assert!(result[0][1] == 22);
+    assert_eq!(result[0][3], 3); //survives deletion of preceding candidates
     for i in 0..result[0].len() {
         print!("{}", result[0][i] as char);
     }
@@ -225,7 +230,9 @@ fn main() {
     println!("\n result2 length {}\n", result2.len());
     assert!(result2.len() == 2);
     println!("parameter offset {}", result2[0][1]);
-    assert!(result2[0][1] == 24);
+    assert!(result2[0][1] == 25);
+    assert_eq!(result2[0][3], 3);
+    assert_eq!(result2[1][3], 4);
     for y in 0..result2.len() {
         for i in 0..result2[y].len() {
             print!("{}", result2[y][i] as char);
