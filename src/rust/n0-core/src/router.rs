@@ -73,7 +73,8 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
         tape[tape_cursor] = reversed_weights_vector
             .iter()
             .enumerate()
-            .fold(0, |acc, (index, &x)| acc + (&x << index));
+            .fold(0, |acc, (index, &x)| acc + (&x << (index + 1)))
+            + 128;
         tape_cursor += 1;
     }
     (new_urls, tape)

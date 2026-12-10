@@ -174,9 +174,9 @@ fn main() {
     let (compiled_routes, tape) = brzozowski_router(routes);
     println!("tape len is {}\n", tape.len());
     assert!(tape.len() == 128);
-    assert!(tape[1] == 1);
-    assert!(tape[2] == 1);
-    assert!(tape[3] == 2);
+    assert!(tape[1] == 130);
+    assert!(tape[2] == 130);
+    assert!(tape[3] == 132);
 
     assert!(compiled_routes.len() == 5);
     println!(
