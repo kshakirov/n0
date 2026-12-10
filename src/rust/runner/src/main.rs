@@ -1,6 +1,6 @@
 use n0_core::{
     brzozowski_decoder, brzozowski_router, parse_http_body, parse_http_header, parse_http_req,
-    post_bitwise_machine, BodyParserState, BodyParserStatus, ContentType, DelimiterContext,
+    post_bitwise_machine, routes_to_active_word, BodyParserState, BodyParserStatus, ContentType, DelimiterContext,
     HeaderParserState, Method, NetworkInput,
 };
 
@@ -241,10 +241,7 @@ fn main() {
     }
 
     // Active bits use original RouteIDs, not positions after candidate deletion.
-    let mut route_hits = 0u128;
-    for candidate in &result2 {
-        route_hits |= 1u128 << candidate[3];
-    }
+    let route_hits = routes_to_active_word(&result2);
     assert_eq!(route_hits, 24); // RouteIDs 3 and 4
     let route_facts: [u8; 128] = tape.try_into().expect("PBM requires 128 facts");
     let winners = post_bitwise_machine(route_hits, route_facts);

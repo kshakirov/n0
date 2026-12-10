@@ -124,6 +124,17 @@ pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> 
     return compiled_routes;
 }
 
+/// Builds the PBM input word from surviving routes using their original RouteIDs.
+pub fn routes_to_active_word(routes: &[Vec<u8>]) -> u128 {
+    let mut active = 0u128;
+    for route in routes {
+        let route_id = route[3];
+        assert!(route_id < 128, "RouteID must fit the PBM index word");
+        active |= 1u128 << route_id;
+    }
+    active
+}
+
 pub fn post_bitwise_machine(indices: u128, facts: [u8; 128]) -> u128 {
     let mut a: u128 = 0;
     let mut mask: u128 = 0;

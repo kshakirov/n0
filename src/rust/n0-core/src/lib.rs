@@ -8,7 +8,7 @@ pub use body::{
 pub use header::{parse_http_header, ContentType, HeaderParserState, Method};
 pub use request::{parse_http_req, Phase};
 
-pub use router::{brzozowski_decoder, brzozowski_router, post_bitwise_machine};
+pub use router::{brzozowski_decoder, brzozowski_router, post_bitwise_machine, routes_to_active_word};
 pub fn add(left: u64, right: u64) -> u64 {
     left + right
 }

@@ -133,3 +133,15 @@ If the low half is nonzero, discard parameterized hits. Exactly one static bit s
 Otherwise intersect parameterized hits with precompiled u64 masks grouped by parameter count, testing counts in ascending order. The first nonempty group prefers fewer parameters. Multiple bits within it remain an explicit conflict; tie-breaking is not decided.
 
 All of this is planned, not implemented or benchmarked. A Post tag system was discussed as a research direction; masks and their intersections alone are not a Post tag-system implementation. No tag alphabet, deletion number or production rules have been selected.
+
+## Amendment — PBM integration, 2026-12-10
+
+This amendment replaces the December 2 split-mask and parameter-count priority plan, while retaining it above as decision history. Overall status remains Proposed.
+
+The compiled header is now four bytes: [suffix offset high, suffix offset low, parameter count, original RouteID]. RouteID is assigned in compilation order and survives candidate removal and reservation trimming. It also indexes the fact tape and the intended JS handler table; handler references remain in JS, not in route bytes. JS dispatch is not wired yet.
+
+Compilation returns routes plus a 128-byte fact tape. Each fact has V in bit 7, a positional parameter weight in bits 6–1 and reserved bit 0. Currently all compiled routes are valid. Parameter segment positions counted from the end contribute 2, 4, 8, 16, 32, 64; static segments contribute zero. The initial domain is at most six segments and 128 routes; validation of these limits is not complete.
+
+routes_to_active_word takes surviving route vectors and sets bit RouteID in one u128. PBM accepts that word and a separate immutable fact tape: validation intersects active bits with valid facts, then six descending weight-bit reductions remove active one-bit alternatives only if a nonempty set remains. It returns all minimum-weight survivors, including ties. There is no separate static rule: weight zero wins naturally. This is a Post-inspired bitwise production machine, not a claim to implement a classical tag system.
+
+Runner integration currently checks RouteIDs 3 and 4: active word 24, fact weights 4 and 0, winner word 16 (RouteID 4). This is a working example, not exhaustive verification or a performance result. General full-match validation, final parameters, malformed-input limits, HTTP integration and JS dispatch remain unfinished.
