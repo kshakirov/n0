@@ -170,7 +170,14 @@ fn main() {
     ];
     let p_len_1 = routes.get(1).unwrap().len();
     let p_len_2 = routes.get(2).unwrap().len();
-    let compiled_routes = brzozowski_router(routes);
+    let routes_len = routes.len();
+    let (compiled_routes, tape) = brzozowski_router(routes);
+    println!("tape len is {}\n", tape.len());
+    assert!(tape.len() == 128);
+    assert!(tape[1] == 1);
+    assert!(tape[2] == 1);
+    assert!(tape[3] == 2);
+
     assert!(compiled_routes.len() == 5);
     println!(
         "{} - {}, {} - {}\n",

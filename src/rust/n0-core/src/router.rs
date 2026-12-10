@@ -1,5 +1,7 @@
-pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
     let mut new_urls: Vec<Vec<u8>> = vec![];
+    let mut tape: Vec<u8> = vec![0u8; 128];
+    let mut tape_cursor: usize = 0;
     for r in routes {
         let mut param_begin = 0;
         let mut param_end;
@@ -11,9 +13,15 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
         new_url.push(0);
         new_url.push(0); //this will index of params bytes
         new_url.push(0); //number of parameters
-
+        let mut reversed_weights_vector: Vec<u8> = vec![];
+        let mut current_segment: usize = 0;
         for (i, s) in r.iter().enumerate() {
             match *s {
+                47 => {
+                    reversed_weights_vector.push(0);
+                    current_segment += 1;
+                    new_url.push(*s);
+                }
                 123 => {
                     param_begin = i;
                     is_parameter = true;
@@ -36,6 +44,7 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
                         );
                     }
                     is_parameter = false;
+                    reversed_weights_vector[current_segment - 1] = 1;
                 }
                 _ => {
                     if !is_parameter {
@@ -60,8 +69,14 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
         }
 
         new_urls.push(new_url);
+        reversed_weights_vector.reverse();
+        tape[tape_cursor] = reversed_weights_vector
+            .iter()
+            .enumerate()
+            .fold(0, |acc, (index, &x)| acc + (&x << index));
+        tape_cursor += 1;
     }
-    new_urls
+    (new_urls, tape)
 }
 
 pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> Vec<Vec<u8>> {
