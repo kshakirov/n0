@@ -145,3 +145,7 @@ Compilation returns routes plus a 128-byte fact tape. Each fact has V in bit 7, 
 routes_to_active_word takes surviving route vectors and sets bit RouteID in one u128. PBM accepts that word and a separate immutable fact tape: validation intersects active bits with valid facts, then six descending weight-bit reductions remove active one-bit alternatives only if a nonempty set remains. It returns all minimum-weight survivors, including ties. There is no separate static rule: weight zero wins naturally. This is a Post-inspired bitwise production machine, not a claim to implement a classical tag system.
 
 Runner integration currently checks RouteIDs 3 and 4: active word 24, fact weights 4 and 0, winner word 16 (RouteID 4). This is a working example, not exhaustive verification or a performance result. General full-match validation, final parameters, malformed-input limits, HTTP integration and JS dispatch remain unfinished.
+
+## N-API router holder — 2026-12-15
+
+I am adding a napi-rs `Router` class constructed from the JS route list. The native instance owns the compiled routes and fact tape; `route(uri)` runs candidate decoding and PBM and returns winning RouteIDs. Handler functions stay in Node.js and are selected through `handlers[RouteID]`. The class is not yet wired into the socket request flow; request-target extraction and handler dispatch remain to be connected. This is implementation progress, not a change of ADR status.

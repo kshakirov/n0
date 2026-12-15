@@ -104,7 +104,9 @@ pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> 
                             compiled_routes[y][1] = current_len as u8;
                         }
                         None => {
-                            to_delete.push(y as i8);
+                            if route.len() > z + 1 {
+                                to_delete.push(y as i8);
+                            }
                         }
                     }
                 } else {

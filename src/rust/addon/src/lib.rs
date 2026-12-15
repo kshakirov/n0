@@ -1,5 +1,8 @@
+use n0_core::brzozowski_decoder;
 use n0_core::parse_http_header;
 use n0_core::parse_http_req;
+use n0_core::{brzozowski_router, post_bitwise_machine, routes_to_active_word};
+
 use n0_core::{BodyParserState, BodyParserStatus, DelimiterContext, NetworkInput};
 
 use napi::bindgen_prelude::*;
@@ -99,4 +102,53 @@ pub fn n_parse_http_req(
         .map_err(|_| Error::from_reason("arena_ptr не помещается в Int32Array"))?;
     body_state[4] = body_parser_state.delimiter_context as i32;
     Ok(())
+}
+
+#[napi]
+pub struct Router {
+    compiled_routes: Vec<Vec<u8>>,
+    facts: Vec<u8>,
+}
+
+#[napi]
+impl Router {
+    #[napi(constructor)]
+    pub fn new(string_routes: Vec<String>) -> Self {
+        // Здесь компилируем маршруты и сохраняем результат в полях.
+        let routes = string_routes
+            .iter()
+            .map(|s| s.as_bytes().to_vec())
+            .collect();
+
+        let (compiled_routes, facts) = brzozowski_router(routes);
+        //todo!()
+        Router {
+            compiled_routes,
+            facts,
+        }
+    }
+
+    #[napi]
+    pub fn route(&self, uri: Buffer) -> Vec<u32> {
+        // Ищем маршрут и возвращаем его RouteID.
+        let route = uri.to_vec();
+        let copy = self.compiled_routes.clone();
+        let result = brzozowski_decoder(copy, route);
+        let fs = self.facts.clone().try_into().expect("");
+        let word = routes_to_active_word(&result);
+        let winners = post_bitwise_machine(word, fs);
+        let mut n_winners: Vec<u32> = vec![];
+        let mut shifted = winners;
+        for i in 0..128 {
+            let idx = shifted & 1;
+            shifted >>= 1;
+
+            if idx == 1 {
+                n_winners.push(i);
+            }
+        }
+        return n_winners;
+
+        //        todo!()
+    }
 }

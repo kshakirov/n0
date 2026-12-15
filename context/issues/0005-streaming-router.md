@@ -8,6 +8,16 @@
 
 EN: Connected compilation, candidate decoding and PBM with stable RouteIDs and a u128-word helper. The checked conflict resolves 24 to 16. Appended bilingual ADR-002 amendment; general acceptance and JS dispatch remain unfinished.
 
+## 2026-12-15 — N-API Router
+
+Добавил N-API-класс `Router`: он компилирует маршруты при создании, хранит таблицы в Rust, а `route(uri)` возвращает RouteID после PBM. Исправил проход по битам результата. Runner-проверки разложил по темам. Сборка проходит; остался прежний warning в PBM про неиспользуемую переменную `fact`.
+
+Дальше подключить `Router` к Node-запросу и вызвать JS-обработчик по RouteID. Полное принятие URI и дополнительные проверки ещё впереди.
+
+EN: Added an N-API `Router` class that compiles routes once, keeps the tables in Rust, and returns winning RouteIDs from `route(uri)` through PBM. Fixed winner-bit iteration and grouped runner checks by topic. Workspace check passes; PBM still has an existing unused-variable warning for `fact`.
+
+Next: connect `Router` to Node requests and dispatch to the JS handler by RouteID. Full URI acceptance and further checks remain open.
+
 Источник: https://github.com/kshakirov/n0/issues/5
 Status: OPEN. ADR: [ADR-002](../decisions/README.md). Branch: dev-optimized.
 
