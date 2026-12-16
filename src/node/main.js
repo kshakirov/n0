@@ -15,6 +15,8 @@ const net = require('node:net');
 const server = net.createServer((c) => {
     // 'connection' listener.
     var buffer = Buffer.alloc(0);
+    var routes = ["/users/123","users/{id}"];
+    var router = new n0.Router(routes);
     const headerData = new Int32Array([0 , 0, 0, 0]),
 	  parserState = new Int32Array([0,0,0,0,0]),
           // Статус тела, сетевой режим, current_value, arena_ptr, delimiter_context.
@@ -29,7 +31,8 @@ const server = net.createServer((c) => {
 	    buffer = Buffer.concat([buffer, d]);
 	    input = buffer;
 	}
-	//here on purpose we won't keep it or accumulate it must be handled by users 
+	//here on purpose we won't keep it or accumulate it must be handled by users
+	router.route(Buffer.from("/user/123"));
 	let arena = Buffer.alloc(d.length);
 	n0.n_parse_http_req(input, arena, headerData, parserState, bodyState);
 	if (parserState[0] !== HEADER) buffer = Buffer.alloc(0);

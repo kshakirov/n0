@@ -140,7 +140,7 @@ pub fn routes_to_active_word(routes: &[Vec<u8>]) -> u128 {
 pub fn post_bitwise_machine(indices: u128, facts: [u8; 128]) -> u128 {
     let mut a: u128 = 0;
     let mut mask: u128 = 0;
-    for (i, fact) in facts.iter().enumerate() {
+    for (i, _fact) in facts.iter().enumerate() {
         let valid = u128::from((facts[i] & 0x80) == 128);
         mask |= u128::from(valid) << i;
         //        println!("result {} mask = {} \n", a, mask);

@@ -18,6 +18,18 @@ EN: Added an N-API `Router` class that compiles routes once, keeps the tables in
 
 Next: connect `Router` to Node requests and dispatch to the JS handler by RouteID. Full URI acceptance and further checks remain open.
 
+## Пробный вызов из Node.js / Node.js smoke run
+
+Прогнал цепочку Node.js → N-API → Rust `Router` с путём, заданным прямо в JS.
+
+- [ ] Сохранить начало и длину URI при разборе строки запроса. Передать в `Router` срез накопленного буфера заголовков.
+- [ ] Проверять полное совпадение перед PBM. Если вход закончился, а у кандидата остался обязательный суффикс, исключить кандидата.
+
+EN: Ran the Node.js → N-API → Rust `Router` path with a hardcoded URI.
+
+- [ ] Record the URI start and length while parsing the request line. Pass a slice of the accumulated header buffer to `Router`.
+- [ ] Require a full match before PBM. Drop candidates that still have a required suffix when the input ends.
+
 Источник: https://github.com/kshakirov/n0/issues/5
 Status: OPEN. ADR: [ADR-002](../decisions/README.md). Branch: dev-optimized.
 
