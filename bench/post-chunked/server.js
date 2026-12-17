@@ -13,6 +13,7 @@ let server;
 
 if (variant === "n0") {
     const addon = require(path.resolve(__dirname, "../../target/release/n0.node"));
+    const router = new addon.Router(["/upload"]);
     server = net.createServer(socket => {
         const headers = new Int32Array(4);
         const parser = new Int32Array(5);
@@ -30,7 +31,24 @@ if (variant === "n0") {
                 input = pendingHeader;
             }
             const arena = Buffer.alloc(input.length);
-            addon.n_parse_http_req(input, arena, headers, parser, body);
+            const result = addon.n_parse_http_req(input, arena, headers, parser, body, 0);
+            if (result?.callbackData) {
+                const { uriStart, uriLength, bodyStart } = result.callbackData;
+                const routeHits = router.route(input.subarray(uriStart, uriStart + uriLength));
+                if (routeHits.length === 0) {
+                    done = true;
+                    socket.end(bad);
+                    return;
+                }
+                addon.n_parse_http_req(
+                    input,
+                    arena,
+                    headers,
+                    parser,
+                    body,
+                    bodyStart,
+                );
+            }
             if (parser[0] !== 0) pendingHeader = Buffer.alloc(0);
             // Handler consumes each portion immediately, retaining no body data.
             received += body[3];
