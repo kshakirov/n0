@@ -137,31 +137,39 @@ pub fn routes_to_active_word(routes: &[Vec<u8>]) -> u128 {
     active
 }
 
-pub fn post_bitwise_machine(indices: u128, facts: [u8; 128]) -> u128 {
-    let mut a: u128 = 0;
-    let mut mask: u128 = 0;
-    for (i, _fact) in facts.iter().enumerate() {
-        let valid = u128::from((facts[i] & 0x80) == 128);
-        mask |= u128::from(valid) << i;
-        //        println!("result {} mask = {} \n", a, mask);
-    }
-    a |= indices & mask;
-    print!("before weights a is {}\n", a);
-    let b_mask: u8 = 64;
-    for m in 0..6 {
-        let b_i_mask = b_mask >> m;
-        let mut b: u128 = 0;
+pub fn post_bitwise_machine(indices: u128, valid_mask: u128, weight_masks: [u128; 6]) -> u128 {
+    let mut a = indices & valid_mask;
 
-        for (i, fact) in facts.iter().enumerate() {
-            let b_i = u128::from(fact & b_i_mask == b_i_mask);
-            b |= u128::from(b_i << i);
-        }
-        b = b & a;
+    for weight_mask in weight_masks {
+        let b = a & weight_mask;
         if a ^ b != 0 {
-            a = a ^ b;
+            a ^= b;
         }
-        println!("a is {} b is {}\n", a, b);
     }
 
-    return a;
+    a
+}
+
+pub fn build_pbm_masks(facts: &[u8]) -> (u128, [u128; 6]) {
+    assert!(facts.len() <= 128, "PBM supports at most 128 routes");
+
+    let mut valid_mask = 0u128;
+    let mut weight_masks = [0u128; 6];
+
+    for (i, &fact) in facts.iter().enumerate() {
+        let bit = 1u128 << i;
+        if fact & 0x80 != 0 {
+            valid_mask |= bit;
+        }
+        for (weight_index, weight_bit) in [0x40u8, 0x20, 0x10, 0x08, 0x04, 0x02]
+            .into_iter()
+            .enumerate()
+        {
+            if fact & weight_bit != 0 {
+                weight_masks[weight_index] |= bit;
+            }
+        }
+    }
+
+    (valid_mask, weight_masks)
 }

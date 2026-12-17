@@ -1,7 +1,7 @@
 use n0_core::brzozowski_decoder;
 use n0_core::parse_http_header;
 use n0_core::parse_http_req;
-use n0_core::{brzozowski_router, post_bitwise_machine, routes_to_active_word};
+use n0_core::{brzozowski_router, build_pbm_masks, post_bitwise_machine, routes_to_active_word};
 
 use n0_core::{BodyParserState, BodyParserStatus, DelimiterContext, NetworkInput};
 
@@ -140,7 +140,8 @@ pub fn n_parse_http_req(
 #[napi]
 pub struct Router {
     compiled_routes: Vec<Vec<u8>>,
-    facts: Vec<u8>,
+    valid_mask: u128,
+    weight_masks: [u128; 6],
 }
 
 #[napi]
@@ -154,10 +155,12 @@ impl Router {
             .collect();
 
         let (compiled_routes, facts) = brzozowski_router(routes);
+        let (valid_mask, weight_masks) = build_pbm_masks(&facts);
         //todo!()
         Router {
             compiled_routes,
-            facts,
+            valid_mask,
+            weight_masks,
         }
     }
 
@@ -167,9 +170,8 @@ impl Router {
         let route = uri.to_vec();
         let copy = self.compiled_routes.clone();
         let result = brzozowski_decoder(copy, route);
-        let fs = self.facts.clone().try_into().expect("");
         let word = routes_to_active_word(&result);
-        let winners = post_bitwise_machine(word, fs);
+        let winners = post_bitwise_machine(word, self.valid_mask, self.weight_masks);
         let mut n_winners: Vec<u32> = vec![];
         let mut shifted = winners;
         for i in 0..128 {

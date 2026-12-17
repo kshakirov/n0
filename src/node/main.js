@@ -12,11 +12,12 @@ const HEADER = 0;
 const FINISHED = 2;
 const ARENA_PTR = 3;
 const net = require('node:net');
+var routes = ["/users/124","/users/{id}"];
+var router = new n0.Router(routes);
+
 const server = net.createServer((c) => {
     // 'connection' listener.
     var buffer = Buffer.alloc(0);
-    var routes = ["/users/124","/users/{id}"];
-    var router = new n0.Router(routes);
     const headerData = new Int32Array([0 , 0, 0, 0]),
 	  parserState = new Int32Array([0,0,0,0,0]),
           // Статус тела, сетевой режим, current_value, arena_ptr, delimiter_context.

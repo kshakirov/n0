@@ -220,7 +220,8 @@ fn test_router_and_pbm() {
     let route_hits = routes_to_active_word(&result);
     assert_eq!(route_hits, 24); // RouteIDs 3 and 4
     let route_facts: [u8; 128] = tape.try_into().expect("PBM requires 128 facts");
-    let winners = post_bitwise_machine(route_hits, route_facts);
+    let (valid_mask, weight_masks) = n0_core::build_pbm_masks(&route_facts);
+    let winners = post_bitwise_machine(route_hits, valid_mask, weight_masks);
     assert_eq!(winners, 16); // RouteID 4: static route, weight zero
 }
 
@@ -232,6 +233,7 @@ fn test_post_bitwise_machine() {
     facts[2] = 64;
     facts[4] = 32;
 
-    let result = post_bitwise_machine(active, facts);
+    let (valid_mask, weight_masks) = n0_core::build_pbm_masks(&facts);
+    let result = post_bitwise_machine(active, valid_mask, weight_masks);
     println!("PBM sample result: {result}");
 }
