@@ -50,6 +50,8 @@ struct HeaderData {
     chunked_failed: bool,
     content_type: ContentType,
     content_length: i32,
+    uri_start: i32,
+    uri_length: i32,
 }
 struct RecognizingData {
     method: MethodData,
@@ -75,6 +77,7 @@ fn wirth_http_header_parser_step(
                 return counter;
             }
             *state = HeaderParserState::ReqUri;
+            rd.headers.uri_start += 1;
             return counter;
         }
 
@@ -86,6 +89,7 @@ fn wirth_http_header_parser_step(
                 *state = HeaderParserState::Error;
                 return counter;
             }
+            rd.headers.uri_start += 1;
             return counter;
         }
 
@@ -98,6 +102,7 @@ fn wirth_http_header_parser_step(
         HeaderParserState::ReqUri => {
             counter += 1;
             *state = HeaderParserState::ReqUri;
+            rd.headers.uri_length += 1;
             return counter;
         }
 
@@ -313,7 +318,15 @@ fn recognize_method(b: &u8, rd: &mut RecognizingData) -> HeaderParserState {
     return HeaderParserState::ReqMethod;
 }
 
-pub fn parse_http_header<'a>(buffer: &[u8], i_table: &'a mut [i32]) -> (usize, HeaderParserState) {
+pub struct CallbackData {
+    pub uri_start: i32,
+    pub uri_length: i32,
+}
+
+pub fn parse_http_header<'a>(
+    buffer: &[u8],
+    i_table: &'a mut [i32],
+) -> (usize, HeaderParserState, CallbackData) {
     let mut state = HeaderParserState::ReqMethod;
     let mut counter: usize = 0;
     let mut rd = RecognizingData {
@@ -332,21 +345,30 @@ pub fn parse_http_header<'a>(buffer: &[u8], i_table: &'a mut [i32]) -> (usize, H
             transfer_encoding_found: false,
             content_type: ContentType::NoContent,
             content_length: 0,
+            uri_start: 0,
+            uri_length: 0,
         },
     };
-
+    let mut data = CallbackData {
+        uri_start: 0,
+        uri_length: 0,
+    };
     for b in buffer {
         counter = wirth_http_header_parser_step(b, &mut state, counter, &mut rd);
+
         if state == HeaderParserState::Success {
             //            println!("counter is {} state is {} \n", counter, counter);
             i_table[0] = rd.method.guess as i32;
             i_table[1] = rd.headers.content_type as i32;
             i_table[2] = rd.headers.content_length;
+            data.uri_start = rd.headers.uri_start;
+            data.uri_length = rd.headers.uri_length;
+
             break;
         } else if state == HeaderParserState::Error {
             println!("Got error exititng..");
             break;
         }
     }
-    return (counter, state);
+    return (counter, state, data);
 }

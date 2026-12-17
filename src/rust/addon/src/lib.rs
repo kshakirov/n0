@@ -28,6 +28,18 @@ pub fn n_parse_http_header(buffer: napi::bindgen_prelude::Buffer, mut numbers: I
     parse_http_header(bytes, &mut numbers);
 }
 
+#[napi(object)]
+pub struct JsCallbackData {
+    pub uri_start: i32,
+    pub uri_length: i32,
+}
+
+#[napi(object)]
+pub struct ParseResult {
+    pub phase: i32,
+    pub callback_data: Option<JsCallbackData>,
+}
+
 #[napi(js_name = "n_parse_http_req")]
 pub fn n_parse_http_req(
     buffer_1: napi::bindgen_prelude::Buffer,
@@ -35,7 +47,7 @@ pub fn n_parse_http_req(
     mut header_state: Int32Array,
     mut parser_state: Int32Array,
     mut body_state: Int32Array,
-) -> Result<()> {
+) -> Result<ParseResult> {
     if header_state.len() < 3 || parser_state.is_empty() || body_state.len() < 5 {
         return Err(Error::from_reason("Недостаточная длина массива состояния"));
     }
@@ -88,12 +100,13 @@ pub fn n_parse_http_req(
         arena_ptr,
         delimiter_context,
     };
-    parse_http_req(
+    let (phase, callback_data) = parse_http_req(
         bytes,
         &mut header_state,
         &mut parser_state,
         &mut body_parser_state,
     );
+
     body_state[0] = body_parser_state.state as i32;
     body_state[1] = body_parser_state.networking_input as i32;
     body_state[2] = i32::try_from(body_parser_state.current_value)
@@ -101,7 +114,23 @@ pub fn n_parse_http_req(
     body_state[3] = i32::try_from(body_parser_state.arena_ptr)
         .map_err(|_| Error::from_reason("arena_ptr не помещается в Int32Array"))?;
     body_state[4] = body_parser_state.delimiter_context as i32;
-    Ok(())
+
+    match callback_data {
+        Some(data) => {
+            let js = JsCallbackData {
+                uri_start: data.uri_start,
+                uri_length: data.uri_length,
+            };
+            Ok(ParseResult {
+                phase: phase as i32,
+                callback_data: Some(js),
+            })
+        }
+        _ => Ok(ParseResult {
+            phase: phase as i32,
+            callback_data: None,
+        }),
+    }
 }
 
 #[napi]

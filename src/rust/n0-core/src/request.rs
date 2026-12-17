@@ -1,13 +1,14 @@
 use crate::body::{
     parse_http_body, BodyParserState, BodyParserStatus, DelimiterContext, NetworkInput,
 };
-use crate::header::{parse_http_header, ContentType, HeaderParserState};
+use crate::header::{parse_http_header, CallbackData, ContentType, HeaderParserState};
 
 #[repr(u8)]
 pub enum Phase {
     Header = 0,
     Body = 1,
     Finished = 2,
+    HeaderFinished = 3,
 }
 
 const CONTENT_LENGTH: usize = 2;
@@ -20,13 +21,19 @@ pub fn parse_http_req(
     i_table: &mut [i32],
     parser_state: &mut [i32],
     body_parser_state: &mut BodyParserState,
-) {
+) -> (Phase, Option<CallbackData>) {
     let mut r: usize = 0;
-
+    let callback_data: CallbackData;
     if parser_state[PHASE] == i32::from(Phase::Header as u8) {
         let state;
-        (r, state) = parse_http_header(req_bytes, i_table);
+
+        (r, state, callback_data) = parse_http_header(req_bytes, i_table);
+        println!("{}\n", callback_data.uri_start);
         if state == HeaderParserState::Success {
+            parser_state[PHASE] = i32::from(Phase::Body as u8);
+            return (Phase::HeaderFinished, Some(callback_data));
+        }
+        if parser_state[PHASE] == i32::from(Phase::Body as u8) {
             //phase here check if content lengti
             if i_table[CONTENT_LENGTH] > 0 {
                 parser_state[PHASE] = i32::from(Phase::Body as u8);
@@ -39,7 +46,7 @@ pub fn parse_http_req(
                 if body_parser_state.state == BodyParserStatus::Success {
                     parser_state[PHASE] = i32::from(Phase::Finished as u8);
                 }
-                return;
+                return (Phase::Body, None);
             } else if i_table[CONTENT_TYPE] == i32::from(ContentType::TransferEncoding as u8) {
                 parser_state[PHASE] = i32::from(Phase::Body as u8);
                 body_parser_state.state = BodyParserStatus::ReadChunkSize;
@@ -52,14 +59,14 @@ pub fn parse_http_req(
                 if body_parser_state.state == BodyParserStatus::Success {
                     parser_state[PHASE] = i32::from(Phase::Finished as u8);
                 }
-                return;
+                return (Phase::Body, None);
             } else {
                 parser_state[PHASE] = i32::from(Phase::Finished as u8);
-                return;
+                return (Phase::Finished, None);
             }
         } else {
             parser_state[0] = i32::from(Phase::Header as u8);
-            return;
+            return (Phase::Header, None);
         }
     }
 
@@ -69,8 +76,8 @@ pub fn parse_http_req(
             parser_state[PHASE] = i32::from(Phase::Finished as u8);
         }
 
-        return;
+        return (Phase::Body, None);
     }
-
+    return (Phase::Body, None);
     //hrere will be body state analysys
 }

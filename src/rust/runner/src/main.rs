@@ -1,7 +1,7 @@
 use n0_core::{
-    BodyParserState, BodyParserStatus, ContentType, DelimiterContext, HeaderParserState, Method,
-    NetworkInput, brzozowski_decoder, brzozowski_router, parse_http_body, parse_http_header,
-    parse_http_req, post_bitwise_machine, routes_to_active_word,
+    brzozowski_decoder, brzozowski_router, parse_http_body, parse_http_header, parse_http_req,
+    post_bitwise_machine, routes_to_active_word, BodyParserState, BodyParserStatus, ContentType,
+    DelimiterContext, HeaderParserState, Method, NetworkInput,
 };
 
 fn main() {
@@ -17,13 +17,14 @@ fn test_fixed_body() {
     let mut buf: Vec<u8> = request.as_bytes().to_vec();
     let mut header_state: Vec<i32> = [0, 1, 0, 4].to_vec();
     let mut parser_state: Vec<i32> = [0, 0, 0, 0, 0].to_vec();
-    let (body_start, state) = parse_http_header(&mut buf, &mut header_state);
+    let (body_start, state, callback_data) = parse_http_header(&mut buf, &mut header_state);
 
     assert!(state == HeaderParserState::Success);
     assert_eq!(header_state[0], Method::POST as i32);
     assert_eq!(header_state[1], ContentType::ContentLength as i32);
     assert_eq!(header_state[2], 10);
     assert_eq!(buf[body_start], b'0');
+    assert_eq!(callback_data.uri_start, 5);
 
     let mut arena = vec![0u8; 10];
     let mut body_state = BodyParserState {
@@ -88,12 +89,12 @@ fn test_chunked_body() {
     let chunk = b"3\r\nabc\r\n0\r\n\r\n";
     let request = b"POST /users/123 HTTP/1.1\r\nHost: localhost:9092\r\ntransfer-encoding: chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n";
     let mut header_state = [0i32; 4];
-    let (_, header_status) = parse_http_header(request, &mut header_state);
+    let (_, header_status, callback_data) = parse_http_header(request, &mut header_state);
     assert!(header_status == HeaderParserState::Success);
     assert_eq!(header_state[0], Method::POST as i32);
     assert_eq!(header_state[1], ContentType::TransferEncoding as i32);
     assert_eq!(header_state[2], 0);
-
+    assert_eq!(callback_data.uri_start, 5);
     let mut arena = [0u8; 3];
     let mut state = BodyParserState {
         state: BodyParserStatus::ReadChunkSize,
@@ -164,12 +165,13 @@ fn test_chunked_body() {
 fn test_unknown_transfer_encoding() {
     let mut header_state = [0i32; 4];
     let request = b"POST /users/123 HTTP/1.1\r\nHost: localhost:9092\r\ntransfer-encoding: chunsked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n";
-    let (_, state) = parse_http_header(request, &mut header_state);
+    let (_, state, callback_data) = parse_http_header(request, &mut header_state);
 
     assert!(state == HeaderParserState::Success);
     assert_eq!(header_state[0], Method::POST as i32);
     assert_eq!(header_state[1], ContentType::NoContent as i32);
     assert_eq!(header_state[2], 0);
+    assert_eq!(callback_data.uri_start, 5);
 }
 
 fn test_router_and_pbm() {
