@@ -28,9 +28,13 @@ The simple chunked value is supported; complete Transfer-Encoding grammar is not
 | 2026-11-10 | same setup | node:http chunked | 4162.01 | 2.38 / 3.28 |
 | 2026-11-12 | dirty body.rs later committed as 828b545 | N0 chunked bulk copy | 14377.20 | 0.670 / 1.64 |
 | 2026-11-17 | dirty fixed implementation present by 5a164b7 | N0 fixed bulk copy | 14592.81 | 0.655 / 1.67 |
+| 2026-12-17 | c84af21; Router enabled, PMD | N0 chunked POST + `/upload` routing | 13983.75 | 0.703 / 1.64 |
+| 2026-12-17 | c84af21 + local Router call disabled; PMD | Same workload, Router disabled | 13830.45 | — / not recorded |
 
-All listed runs had zero unsuccessful HTTP status codes. Different-day single runs are not controlled A/B tests: the observed chunked ratio of 3.41 is not a guaranteed speedup. No older fixed baseline or allocation measurements exist for these runs.
+The four historical runs above had zero unsuccessful HTTP status codes. The December 17 Router-enabled run also reported zero non-2xx/3xx responses; status errors for the Router-disabled run were not recorded. Different-day single runs are not controlled A/B tests: the observed chunked ratio of 3.41 is not a guaranteed speedup. No older fixed baseline or allocation measurements exist for these runs.
 
 Environment: pmd, Linux x86-64, isolated ~/repos/n0-post-optimized worktree, release addon, originally Node v24.14.1. Exact CPU configuration, every tool version and dirty-source checksums are not fully captured in this repository. Sources were copied into an older checkout; its metadata commit alone cannot identify the tested sources. Raw reports remain on pmd under bench/var/post-chunked; the November 10 comparison is 20261110T122016Z-comparison. The all-400 run is excluded.
+
+The December 17 Router comparison is a single run per configuration on PMD using `wrk -t2 -c10 -d10s`, 256 KiB chunked POSTs with 256 chunks. Throughput differed by about 1.1% in favor of the Router-enabled run. Treat this as inconclusive: the disabled run's p99 and raw report were not retained, and there were no repeats. The enabled run's raw report is in `~/repos/n0-post-router/bench/var/post-chunked/20261217T153331Z-n0`. These N0-only measurements do not establish a performance comparison against Node.js without equivalent application-level routing.
 
 For future runs retain commit, dirty diff/checksum, CPU/OS/affinity/background load, Node/Rust/wrk versions, workload/framing/sizes, concurrency, keep-alive, duration, warm-up, HTTP/socket errors, latency and raw files. Report CPU/allocations only when measured. Alternate baseline/candidate with equal warm-up and cooldown. wrk Transfer/sec describes response bytes, not uploaded body bandwidth. RSS is not allocation volume.

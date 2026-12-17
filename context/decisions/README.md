@@ -7,4 +7,4 @@ Each ADR has Russian and English versions with the same number and status. Accep
 | ADR | Status | Русский | English |
 |---|---|---|---|
 | 001 | Accepted | [Оптимизация потокового HTTP-парсера](ADR-001-http-parser-optimization.ru.md) | [Streaming HTTP parser optimization](ADR-001-http-parser-optimization.en.md) |
-| 002 | Proposed | [Потоковый маршрутизатор на остаточных языках](ADR-002-residual-language-router.ru.md) | [Streaming residual-language router](ADR-002-residual-language-router.en.md) |
+| 002 | Proposed (algorithm); integration amendment Accepted | [Потоковый маршрутизатор на остаточных языках](ADR-002-residual-language-router.ru.md) | [Streaming residual-language router](ADR-002-residual-language-router.en.md) |

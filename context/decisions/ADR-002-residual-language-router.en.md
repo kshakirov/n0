@@ -9,6 +9,8 @@ Date: 2026-11-23. Component: Rust URI Router. Branch: `dev-optimized`.
 
 Proposed
 
+The residual-language routing algorithm remains Proposed and experimental. The integration architecture is Accepted by the amendment below.
+
 ## Context
 
 I want to select routes while reading the URI sequentially, starting with a single byte. I retain all compatible alternatives, eliminate incompatible routes, support variable-length parameters, and avoid rescanning the URI. I aim to minimize temporary structures and allocations, but their cost still needs measurement.
@@ -149,3 +151,37 @@ Runner integration currently checks RouteIDs 3 and 4: active word 24, fact weigh
 ## N-API router holder — 2026-12-15
 
 I am adding a napi-rs `Router` class constructed from the JS route list. The native instance owns the compiled routes and fact tape; `route(uri)` runs candidate decoding and PBM and returns winning RouteIDs. Handler functions stay in Node.js and are selected through `handlers[RouteID]`. The class is not yet wired into the socket request flow; request-target extraction and handler dispatch remain to be connected. This is implementation progress, not a change of ADR status.
+
+## Accepted amendment — Router and JS/Rust request coordination — 2026-12-17
+
+**Status: Accepted.** This amendment records the integration contract and does not replace the residual-language routing algorithm above.
+
+### Context
+
+The socket request flow needs to expose the parsed URI to the router after the HTTP header automaton reaches `HeaderFinished`, then continue streaming body parsing.
+
+### Decision
+
+When the header parser reaches `HeaderFinished`, N-API returns `uriStart`, `uriLength`, and `bodyStart`. JavaScript creates a `Buffer` view of the URI with `subarray` and passes it to `Router.route`; the Router returns winning RouteIDs. JavaScript then calls the request parser again on the same input and arena with `bodyStart`, allowing Rust to initialize the fixed-length or chunked body state once and consume body bytes already present in that network buffer. Later network portions enter the body parser with offset `0`.
+
+The `Router` and its compiled routes are created once before accepting connections. The request algorithm still clones the compiled route vectors into a mutable working set because decoding rewrites candidate vectors. PBM masks are prepared when the Router is constructed. Candidate deletion no longer sorts deletion indices: indices are collected in ascending order and removed in reverse. `remove` and `drain` remain part of the current mutable representation.
+
+### Rationale
+
+This keeps request-specific route mutation isolated from the compiled table and preserves the selected residual-route and PBM algorithms. The reverse deletion pass removes a redundant sort without changing survivor order. We will reconsider copying only if measurements show it materially affects performance.
+
+### Verification
+
+On PMD, one N0 run with Router enabled measured **13,983.75 RPS**, mean latency **0.703 ms**, and p99 **1.64 ms**. One run with the Router call disabled measured **13,830.45 RPS**; p99 was not recorded. Both used a 256 KiB chunked POST with 256 chunks, two `wrk` threads, 10 connections, and a 10-second duration. The observed throughput difference is about 1.1%, which is inconclusive without repeated runs. The enabled run used commit `c84af21`; source revision and raw report for the disabled run were not captured.
+
+These are N0-only measurements. A Node.js comparison must include equivalent application-level routing and request handling; Node.js does not provide an application router in its built-in HTTP server.
+
+### Consequences and limits
+
+- The JS/Rust boundary currently round-trips `bodyStart` through JavaScript for the second call on the same buffer. Later network portions use offset zero.
+- `Buffer.subarray` avoids copying the URI in JavaScript; `Router.route` currently copies it into a Rust `Vec` and clones compiled route vectors into its mutable working set.
+- Route-ID-to-handler dispatch is the intended JS integration, but this amendment does not claim that handler invocation is complete.
+- The benchmark is a single-run observation and does not quantify variance, allocation cost, or Router overhead on short requests.
+- No new Router optimization task is opened by this decision.
+
+The residual-language algorithm remains experimental under the original Proposed status; this amendment accepts only the current integration and coordination design.
