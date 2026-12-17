@@ -29,7 +29,6 @@ pub fn parse_http_req(
         let state;
 
         (r, state, callback_data) = parse_http_header(req_bytes, i_table);
-        println!("{}\n", callback_data.uri_start);
         if state == HeaderParserState::Success {
             callback_data.body_start = (r as i32);
             parser_state[PHASE] = Phase::HeaderFinished as i32;

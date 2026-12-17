@@ -54,12 +54,21 @@ fn test_fixed_body() {
         arena_ptr: 0,
         delimiter_context: DelimiterContext::NoDelimiter,
     };
-    parse_http_req(
+    let (phase, callback_data) = parse_http_req(
         parts[0],
         &mut header_state,
         &mut parser_state,
         &mut body_state,
         0,
+    );
+    assert_eq!(phase as i32, 3); // HeaderFinished
+    let body_start = callback_data.expect("completed headers must return offsets").body_start;
+    parse_http_req(
+        parts[0],
+        &mut header_state,
+        &mut parser_state,
+        &mut body_state,
+        body_start,
     );
     assert_eq!(&body_state.arena[..body_state.arena_ptr], b"0123");
 
@@ -235,5 +244,5 @@ fn test_post_bitwise_machine() {
 
     let (valid_mask, weight_masks) = n0_core::build_pbm_masks(&facts);
     let result = post_bitwise_machine(active, valid_mask, weight_masks);
-    println!("PBM sample result: {result}");
+    assert_eq!(result, 1);
 }

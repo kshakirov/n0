@@ -67,7 +67,6 @@ fn wirth_http_header_parser_step(
     mut counter: usize,
     rd: &mut RecognizingData,
 ) -> usize {
-    //    print!("byte is {}\n", b);
     match state {
         HeaderParserState::ReqMethod if *b == 32 => {
             counter += 1;
@@ -236,7 +235,6 @@ fn wirth_http_header_parser_step(
 
         HeaderParserState::Error => {
             *state = HeaderParserState::Error;
-            println!("error");
             return counter;
         }
 
@@ -359,7 +357,6 @@ pub fn parse_http_header<'a>(
         counter = wirth_http_header_parser_step(b, &mut state, counter, &mut rd);
 
         if state == HeaderParserState::Success {
-            //            println!("counter is {} state is {} \n", counter, counter);
             i_table[0] = rd.method.guess as i32;
             i_table[1] = rd.headers.content_type as i32;
             i_table[2] = rd.headers.content_length;
@@ -368,7 +365,6 @@ pub fn parse_http_header<'a>(
 
             break;
         } else if state == HeaderParserState::Error {
-            println!("Got error exititng..");
             break;
         }
     }

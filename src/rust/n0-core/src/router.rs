@@ -30,19 +30,12 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
                 125 => {
                     param_end = i;
                     //assuming that { starts after / and after } goes /
-                    print!("{}", *s as char);
                     if param_end > 0 && param_begin > 0 {
                         //computing how many 128 bytes of { must be inserted
                         params.push(r[param_begin + 1..param_end].to_vec());
                     }
                     for _i in 0..128 {
                         new_url.push(123);
-                    }
-                    if param_begin > 0 {
-                        println!(
-                            ", param begins at {}, param ends at {}",
-                            param_begin, param_end
-                        );
                     }
                     is_parameter = false;
                     reversed_weights_vector[current_segment - 1] = 1;
@@ -84,12 +77,12 @@ pub fn brzozowski_router(routes: Vec<Vec<u8>>) -> (Vec<Vec<u8>>, Vec<u8>) {
 pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> Vec<Vec<u8>> {
     for (z, b) in route.iter().enumerate() {
         let i = z + 4;
-        let mut to_delete: Vec<i8> = vec![];
+        let mut to_delete: Vec<usize> = vec![];
         let mut end = compiled_routes.len();
         for y in 0..end {
             if compiled_routes[y][i] != *b {
                 if compiled_routes[y][i] != 123 {
-                    to_delete.push(y as i8);
+                    to_delete.push(y);
                 } else if *b == 47 {
                     let next_slash =
                         memchr::memchr(b'/', &compiled_routes[y][i..]).map(|offset| i + offset);
@@ -105,7 +98,7 @@ pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> 
                         }
                         None => {
                             if route.len() > z + 1 {
-                                to_delete.push(y as i8);
+                                to_delete.push(y);
                             }
                         }
                     }
@@ -114,12 +107,8 @@ pub fn brzozowski_decoder(mut compiled_routes: Vec<Vec<u8>>, route: Vec<u8>) -> 
                 }
             }
         }
-        to_delete.sort_by(|a, b| b.cmp(a));
-        for d in to_delete {
-            if compiled_routes.len() > 0 {
-                compiled_routes.remove(d as usize);
-            } else {
-            }
+        for d in to_delete.into_iter().rev() {
+            compiled_routes.remove(d);
         }
         end = compiled_routes.len();
     }
