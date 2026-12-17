@@ -321,6 +321,7 @@ fn recognize_method(b: &u8, rd: &mut RecognizingData) -> HeaderParserState {
 pub struct CallbackData {
     pub uri_start: i32,
     pub uri_length: i32,
+    pub body_start: i32,
 }
 
 pub fn parse_http_header<'a>(
@@ -352,6 +353,7 @@ pub fn parse_http_header<'a>(
     let mut data = CallbackData {
         uri_start: 0,
         uri_length: 0,
+        body_start: 0,
     };
     for b in buffer {
         counter = wirth_http_header_parser_step(b, &mut state, counter, &mut rd);

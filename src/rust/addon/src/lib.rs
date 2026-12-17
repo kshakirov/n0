@@ -32,6 +32,7 @@ pub fn n_parse_http_header(buffer: napi::bindgen_prelude::Buffer, mut numbers: I
 pub struct JsCallbackData {
     pub uri_start: i32,
     pub uri_length: i32,
+    pub body_start: i32,
 }
 
 #[napi(object)]
@@ -47,6 +48,7 @@ pub fn n_parse_http_req(
     mut header_state: Int32Array,
     mut parser_state: Int32Array,
     mut body_state: Int32Array,
+    body_start: i32,
 ) -> Result<ParseResult> {
     if header_state.len() < 3 || parser_state.is_empty() || body_state.len() < 5 {
         return Err(Error::from_reason("Недостаточная длина массива состояния"));
@@ -105,6 +107,7 @@ pub fn n_parse_http_req(
         &mut header_state,
         &mut parser_state,
         &mut body_parser_state,
+        body_start,
     );
 
     body_state[0] = body_parser_state.state as i32;
@@ -120,6 +123,7 @@ pub fn n_parse_http_req(
             let js = JsCallbackData {
                 uri_start: data.uri_start,
                 uri_length: data.uri_length,
+                body_start: data.body_start,
             };
             Ok(ParseResult {
                 phase: phase as i32,

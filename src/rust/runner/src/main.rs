@@ -36,7 +36,7 @@ fn test_fixed_body() {
         delimiter_context: DelimiterContext::NoDelimiter,
     };
     parse_http_body(&mut body_state, &buf, body_start);
-    parse_http_req(&buf, &mut header_state, &mut parser_state, &mut body_state);
+    parse_http_req(&buf, &mut header_state, &mut parser_state, &mut body_state, 0);
 
     // Один запрос в трёх порциях, состояние общее, арена каждый раз новая.
     let parts: [&[u8]; 3] = [
@@ -59,6 +59,7 @@ fn test_fixed_body() {
         &mut header_state,
         &mut parser_state,
         &mut body_state,
+        0,
     );
     assert_eq!(&body_state.arena[..body_state.arena_ptr], b"0123");
 
@@ -69,6 +70,7 @@ fn test_fixed_body() {
         &mut header_state,
         &mut parser_state,
         &mut body_state,
+        0,
     );
     assert_eq!(&body_state.arena[..body_state.arena_ptr], b"456");
 
@@ -79,6 +81,7 @@ fn test_fixed_body() {
         &mut header_state,
         &mut parser_state,
         &mut body_state,
+        0,
     );
     assert_eq!(parser_state[0], 2);
     assert_eq!(&body_state.arena[..body_state.arena_ptr], b"789");

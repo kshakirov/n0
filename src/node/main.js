@@ -15,7 +15,7 @@ const net = require('node:net');
 const server = net.createServer((c) => {
     // 'connection' listener.
     var buffer = Buffer.alloc(0);
-    var routes = ["/users/123","users/{id}"];
+    var routes = ["/users/124","/users/{id}"];
     var router = new n0.Router(routes);
     const headerData = new Int32Array([0 , 0, 0, 0]),
 	  parserState = new Int32Array([0,0,0,0,0]),
@@ -32,12 +32,23 @@ const server = net.createServer((c) => {
 	    input = buffer;
 	}
 	//here on purpose we won't keep it or accumulate it must be handled by users
-	router.route(Buffer.from("/user/123"));
+
 	let arena = Buffer.alloc(d.length);
-	n0.n_parse_http_req(input, arena, headerData, parserState, bodyState);
+	let result = n0.n_parse_http_req(input, arena, headerData, parserState, bodyState, 0);
+	if(result && result.hasOwnProperty("callbackData")&& result.callbackData &&  result.callbackData.hasOwnProperty("bodyStart")){
+	    console.log("url")
+
+	    let url = input.subarray(result.callbackData.uriStart, result.callbackData.uriStart + result.callbackData.uriLength);
+	    console.log(url.toString());
+	    let handlerId = router.route(url);
+	    console.log(`Hanlder id is ${handlerId}`);
+	    n0.n_parse_http_req(input, arena, headerData, parserState, bodyState, result.callbackData.bodyStart);
+
+	}
 	if (parserState[0] !== HEADER) buffer = Buffer.alloc(0);
 	console.log(headerData);
 	console.log(bodyState);
+	console.log("HJHHHH")
 	const bodyPart = arena.subarray(0, bodyState[ARENA_PTR]);
 	console.log(bodyPart);
 	if (bodyPart.length > 0) c.write(bodyPart);
